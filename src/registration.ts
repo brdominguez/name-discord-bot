@@ -18,7 +18,7 @@ import {
 const registrationButtonId = 'registration:open';
 const registrationFormId = 'registration:submit';
 const gameUsernameFieldId = 'game-username';
-const alreadyRegistered = 'You already have the Member role.';
+const alreadyRegistered = 'You have already registered.';
 
 export const setupCommand = new SlashCommandBuilder()
   .setName('setup')
@@ -47,7 +47,6 @@ export function createRegistrationHandler(config: RegistrationConfig) {
     if (interaction.guildId !== config.serverId || !interaction.inCachedGuild()) return;
 
     if (interaction.isChatInputCommand() && interaction.commandName === setupCommand.name) {
-      const channel = interaction.channel;
       if (!interaction.memberPermissions.has(PermissionFlagsBits.Administrator)) {
         await interaction.reply({
           content: 'Only a server administrator can use this command.',
@@ -56,18 +55,19 @@ export function createRegistrationHandler(config: RegistrationConfig) {
         return;
       }
 
-      if (channel?.id !== config.welcomeChannelId || channel.type !== ChannelType.GuildText) {
-        await interaction.reply({ content: 'Use this command in Welcome.', flags: MessageFlags.Ephemeral });
-        return;
-      }
-
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       try {
+        const welcome = await interaction.guild.channels.fetch(config.welcomeChannelId);
+        if (welcome?.type !== ChannelType.GuildText) {
+          await interaction.editReply('Check the configured Welcome channel ID.');
+          return;
+        }
+
         const button = new ButtonBuilder()
           .setCustomId(registrationButtonId)
           .setLabel('Register')
           .setStyle(ButtonStyle.Primary);
-        await channel.send({
+        await welcome.send({
           content: 'Select **Register** and enter the username you use in the game.',
           components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button)],
           nonce: interaction.id,
@@ -120,7 +120,7 @@ export function createRegistrationHandler(config: RegistrationConfig) {
     registrationsInProgress.add(memberId);
     try {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-      let reply = 'Registration is complete. You now have the Member role.';
+      let reply = 'Registration is complete.';
       try {
         const gameUsername = interaction.fields.getTextInputValue(gameUsernameFieldId).trim();
         const member = await interaction.guild.members.fetch({ user: memberId, force: true });

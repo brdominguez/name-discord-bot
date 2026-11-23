@@ -48,7 +48,7 @@ test('Registration sets the server nickname before it gives the Member role', as
     ['defer', MessageFlags.Ephemeral],
     ['nickname', 'GameName'],
     ['role', config.memberRoleId],
-    ['reply', 'Registration is complete. You now have the Member role.'],
+    ['reply', 'Registration is complete.'],
   ]);
 });
 
@@ -113,7 +113,7 @@ test('Repeated submissions leave a registered member’s server nickname unchang
   await handleInteraction(later.interaction);
   assert.deepEqual(later.events, [
     ['defer', MessageFlags.Ephemeral],
-    ['reply', 'You already have the Member role.'],
+    ['reply', 'You have already registered.'],
   ]);
 });
 
@@ -138,11 +138,11 @@ test('A member can register again after they rejoin without the Member role', as
   assert.deepEqual(afterRejoin.events[2], ['role', config.memberRoleId]);
 });
 
-test('Only an administrator can post the button in Welcome', async () => {
+test('Only an administrator can post the button in Welcome from another channel', async () => {
   const handleInteraction = createRegistrationHandler(config);
   const { interaction, events } = formSubmission();
   const sentMessages = [];
-  const channel = {
+  const welcome = {
     id: config.welcomeChannelId,
     type: ChannelType.GuildText,
     send: async (message) => sentMessages.push(message),
@@ -150,7 +150,16 @@ test('Only an administrator can post the button in Welcome', async () => {
   const command = {
     ...interaction,
     id: 'setup-id',
-    channel,
+    channelId: 'admin-channel',
+    channel: { id: 'admin-channel', type: ChannelType.GuildText, send: async () => assert.fail() },
+    guild: {
+      channels: {
+        fetch: async (id) => {
+          assert.equal(id, config.welcomeChannelId);
+          return welcome;
+        },
+      },
+    },
     commandName: 'setup',
     isChatInputCommand: () => true,
     memberPermissions: { has: () => false },
@@ -161,13 +170,13 @@ test('Only an administrator can post the button in Welcome', async () => {
   assert.equal(sentMessages.length, 0);
 
   command.memberPermissions = { has: () => true };
-  await handleInteraction({ ...command, channel: { ...channel, id: 'other-channel' } });
-  assert.deepEqual(events.at(-1), ['reply', 'Use this command in Welcome.', MessageFlags.Ephemeral]);
-  assert.equal(sentMessages.length, 0);
-
   await handleInteraction(command);
   assert.equal(sentMessages.length, 1);
   assert.equal(sentMessages[0].components[0].toJSON().components[0].custom_id, 'registration:open');
+  assert.deepEqual(events.slice(1), [
+    ['defer', MessageFlags.Ephemeral],
+    ['reply', 'I posted the registration button in Welcome.'],
+  ]);
 });
 
 test('The button opens a form with one field for the game username', async () => {

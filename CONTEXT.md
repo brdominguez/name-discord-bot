@@ -17,4 +17,4 @@ The username that a member uses in the game.
 The name that Discord shows for a member in this server.
 
 **Member role**:
-The Discord role named `Member` that gives a member access to the other channels after registration.
+The Discord role that gives a member access to the other channels after registration.

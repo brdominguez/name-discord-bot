@@ -52,8 +52,8 @@ async function start(): Promise<void> {
       if (welcome?.type !== ChannelType.GuildText) {
         throw new Error('Set DISCORD_WELCOME_CHANNEL_ID to the Welcome text channel.');
       }
-      if (!memberRole || memberRole.name !== 'Member' || memberRole.managed) {
-        throw new Error('Set DISCORD_MEMBER_ROLE_ID to the Member role that the administrator created.');
+      if (!memberRole || memberRole.id === guild.id || memberRole.managed) {
+        throw new Error('Set DISCORD_MEMBER_ROLE_ID to a Member role that the bot can assign.');
       }
       if (!bot.permissions.has(PermissionFlagsBits.ManageNicknames)) {
         throw new Error('Give the bot role the Manage Nicknames permission in Discord.');
@@ -73,7 +73,7 @@ async function start(): Promise<void> {
         void handleInteraction(interaction).catch(logError);
       });
       await guild.commands.create(setupCommand.toJSON());
-      console.log('The bot is ready. An administrator can run /setup in Welcome.');
+      console.log('The bot is ready. An administrator can run /setup.');
     } catch (error) {
       logError(error);
       await client.destroy();
